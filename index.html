@@ -1,1 +1,270 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b18">
+<title>J.A.R.V.I.S.</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at center, #102746, #050b18 75%);
+  color: #d9f5ff;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 25px 15px;
+}
+
+h1 {
+  color: #42caff;
+  letter-spacing: 8px;
+  font-size: 30px;
+  text-shadow: 0 0 18px #009dff;
+  margin-top: 35px;
+}
+
+.subtitle {
+  color: #759bbd;
+  letter-spacing: 3px;
+  font-size: 11px;
+}
+
+.circle {
+  width: 215px;
+  height: 215px;
+  margin: 55px auto 25px;
+  border: 2px solid #19aaff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 25px #007bff,
+              inset 0 0 30px #075caa;
+  transition: .3s;
+}
+
+.circle.active {
+  box-shadow: 0 0 45px #00cfff,
+              inset 0 0 40px #007bff;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  50% { transform: scale(1.05); }
+}
+
+.mic {
+  background: transparent;
+  border: none;
+  color: #43caff;
+  font-size: 75px;
+  cursor: pointer;
+}
+
+button {
+  cursor: pointer;
+}
+
+#status {
+  color: #54d7ff;
+  margin: 20px auto;
+  font-size: 15px;
+}
+
+.panel {
+  max-width: 500px;
+  margin: 30px auto;
+  padding: 20px;
+  border: 1px solid #17669a;
+  border-radius: 15px;
+  background: #08172a;
+  text-align: left;
+}
+
+.panel h3 {
+  color: #43caff;
+  margin-top: 0;
+}
+
+#conversation {
+  min-height: 90px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.small {
+  color: #789bb9;
+  font-size: 12px;
+  margin-top: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>J.A.R.V.I.S.</h1>
+<div class="subtitle">PERSONAL ARTIFICIAL INTELLIGENCE</div>
+
+<div class="circle" id="circle">
+  <button class="mic" id="mic" aria-label="Activar micrófono">
+    🎙
+  </button>
+</div>
+
+<div id="status">SISTEMA INICIADO</div>
+
+<div class="panel">
+  <h3>COMUNICACIÓN</h3>
+  <div id="conversation">
+    J.A.R.V.I.S.: Buenos días. Estoy listo para recibir órdenes.
+  </div>
+</div>
+
+<div class="panel">
+  <h3>COMANDOS DISPONIBLES</h3>
+  <p>• Hola JARVIS</p>
+  <p>• ¿Qué hora es?</p>
+  <p>• ¿Qué fecha es hoy?</p>
+  <p>• Ayuda</p>
+  <p>• Apagar voz</p>
+</div>
+
+<div class="small">
+  J.A.R.V.I.S. SYSTEM · VERSION 1.0
+</div>
+
+<script>
+const mic = document.getElementById("mic");
+const statusText = document.getElementById("status");
+const conversation = document.getElementById("conversation");
+const circle = document.getElementById("circle");
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+let recognition;
+let voiceEnabled = true;
+
+function speak(text) {
+  if (!voiceEnabled) return;
+
+  window.speechSynthesis.cancel();
+
+  const message = new SpeechSynthesisUtterance(text);
+  message.lang = "es-AR";
+  message.rate = 1;
+  message.pitch = 1;
+
+  window.speechSynthesis.speak(message);
+}
+
+function respond(text) {
+  conversation.innerHTML =
+    "<b>J.A.R.V.I.S.:</b> " + text;
+
+  speak(text);
+}
+
+function processCommand(command) {
+  command = command.toLowerCase().trim();
+
+  conversation.innerHTML =
+    "<b>Vos:</b> " + command;
+
+  if (command.includes("hola")) {
+    respond("Hola. Es un placer escucharte. ¿En qué puedo ayudarte?");
+  }
+
+  else if (command.includes("hora")) {
+    const hora = new Date().toLocaleTimeString("es-AR", {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+    respond("La hora actual es " + hora);
+  }
+
+  else if (command.includes("fecha") ||
+           command.includes("día es")) {
+    const fecha = new Date().toLocaleDateString("es-AR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+    respond("Hoy es " + fecha);
+  }
+
+  else if (command.includes("ayuda")) {
+    respond("Puedo saludarte, decirte la hora, informarte la fecha y responder algunos comandos básicos.");
+  }
+
+  else if (command.includes("apagar voz")) {
+    voiceEnabled = false;
+    conversation.innerHTML =
+      "<b>J.A.R.V.I.S.:</b> Voz desactivada.";
+  }
+
+  else if (command.includes("activar voz")) {
+    voiceEnabled = true;
+    respond("Sistema de voz activado.");
+  }
+
+  else {
+    respond("Todavía no conozco ese comando. Estamos aprendiendo.");
+  }
+}
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "es-AR";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    statusText.textContent = "ESCUCHANDO...";
+    circle.classList.add("active");
+  };
+
+  recognition.onresult = (event) => {
+    const command = event.results[0][0].transcript;
+    processCommand(command);
+  };
+
+  recognition.onerror = (event) => {
+    statusText.textContent =
+      "Error de micrófono: " + event.error;
+    circle.classList.remove("active");
+  };
+
+  recognition.onend = () => {
+    statusText.textContent = "SISTEMA EN ESPERA";
+    circle.classList.remove("active");
+  };
+
+  mic.addEventListener("click", () => {
+    try {
+      recognition.start();
+    } catch (error) {
+      statusText.textContent =
+        "Esperá un momento e intentá nuevamente.";
+    }
+  });
+
+} else {
+  statusText.textContent =
+    "Tu navegador no admite reconocimiento de voz.";
+  mic.disabled = true;
+}
+</script>
+
+</body>
+</html>
+
